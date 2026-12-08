@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 2,
+  "stage": "marker-collection-only",
+  "buildTarget": "MiniGame",
+  "markers": [
+  ]
+}
