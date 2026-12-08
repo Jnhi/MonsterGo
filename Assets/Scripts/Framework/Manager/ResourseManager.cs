@@ -3,10 +3,8 @@ using System;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
-using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using System.Collections.Generic;
-using LitJson;
 
 namespace GameFramework
 {
@@ -89,35 +87,44 @@ namespace GameFramework
             }
         }
 
-        public async Task<SceneInstance> LoadScene(string sceneName, LoadSceneMode mode, Action<float> update, bool isActiveOnLoaded = true, int priority = 100)
+        public async Task<AsyncOperation> LoadScene(string sceneName, LoadSceneMode mode, Action<float> update, bool isActiveOnLoaded = true)
         {
-            //try
-            //{
-            var handle = Addressables.LoadSceneAsync("Scenes/" + sceneName + ".unity", mode, isActiveOnLoaded, priority);
+            // 场景不在 Addressables 组内，走 Unity 内置场景加载
+            var op = SceneManager.LoadSceneAsync(sceneName, mode);
+            if (op == null)
+            {
+                Log.Error($"加载场景失败: {sceneName}");
+                return null;
+            }
 
+            op.allowSceneActivation = isActiveOnLoaded;
+
+            var tcs = new TaskCompletionSource<AsyncOperation>();
             var _update = GlobalMonoBehavior.Instance.AddUpdate(e: () =>
             {
-                update?.Invoke(handle.PercentComplete);
+                update?.Invoke(op.progress);
             });
 
-            var res = await handle.Task;
+            op.completed += _ =>
+            {
+                GlobalMonoBehavior.Instance.RemoveUpdate(_update);
+                tcs.TrySetResult(op);
+            };
 
-            GlobalMonoBehavior.Instance.RemoveUpdate(_update);
-
-            return res;
-            //}
-            //catch(Exception ex)
-            //{
-            //    Log.Error(LogGroups.Engine, $"Load Scene:${sceneName} : ${ex}");
-            //    return null;
-            //}
-
+            return await tcs.Task;
         }
 
-        public async Task<SceneInstance> UnloadScene(SceneInstance sceneInstance, bool autoReleaseHandler = true)
+        public Task<AsyncOperation> UnloadScene(string sceneName)
         {
-            var res = await Addressables.UnloadSceneAsync(sceneInstance, autoReleaseHandler).Task;
-            return res;
+            var op = SceneManager.UnloadSceneAsync(sceneName);
+            var tcs = new TaskCompletionSource<AsyncOperation>();
+            if (op == null)
+            {
+                tcs.TrySetResult(null);
+                return tcs.Task;
+            }
+            op.completed += _ => tcs.TrySetResult(op);
+            return tcs.Task;
         }
 
         public void UnloadSceneByName(string sceneName)
@@ -140,12 +147,18 @@ namespace GameFramework
             return res;
         }
 
-        public async Task<T> LoadJson<T>(string address)
+        [Serializable]
+        private class JsonList<T>
+        {
+            public T[] items;
+        }
+
+        public async Task<T[]> LoadJsonArray<T>(string address)
         {
             var res = await Addressables.LoadAssetAsync<TextAsset>(address).Task;
-            //T t = JsonUtility.FromJson<T>(res.text);
-            T t = JsonMapper.ToObject<T>(res.text);
-            return t;
+            var text = res.text.TrimStart('\uFEFF', ' ', '\r', '\n', '\t');
+            var wrapper = JsonUtility.FromJson<JsonList<T>>("{\"items\":" + text + "}");
+            return wrapper.items;
         }
 
         public async Task<Sprite> LoadSprite(string address)

@@ -1,0 +1,146 @@
+{
+  "project": {
+    "app": {
+      "name": "webgl",
+      "appID": "wx13165cfd792f2eed"
+    },
+    "engine": {
+      "name": "Unity",
+      "version": "2022.3.62t19"
+    },
+    "convertPluginVersion": "202610150938"
+  },
+  "feature": {},
+  "launch": {
+    "code": {
+      "fileMD5": "82b04e2f07a8b2a4",
+      "useWasmCodeSplit": false
+    },
+    "data": {
+      "loadFromSubpackage": true,
+      "fileMD5": "00c0dc8a6d76be84",
+      "fileSize": 6915154,
+      "optFileSize": 6915154,
+      "isCompressed": false,
+      "subPrefix": ""
+    }
+  },
+  "network": {
+    "dataFileCDN": "https://jnhi.github.io/MonsterGoCDN",
+    "streamingCDN": "https://jnhi.github.io/MonsterGoCDN",
+    "usedAutoStreaming": false,
+    "preload": {
+      "preloadList": [
+      ],
+      "maxConcurrent": 10
+    }
+  },
+  "fileSystem": {
+    "maxStorage": 200,
+    "releaseMemorySize": 31457280,
+    "streamingPrefix": "",
+    "assetPrefix": "Assets",
+    "assetBundle": {
+      "hashLength": 32
+    },
+    "texture": {
+      "hashLength": 8,
+      "subPrefix": "Assets/Textures"
+    }
+  },
+  "runtime": {
+    "colorSpace": "Gamma",
+    "contextConfig": {
+      "contextType": 1,
+      "contextAttributes": {
+        "alpha": false,
+        "stencil": true,
+        "antialias": false,
+        "powerPreference": "high-performance"
+      },
+      "contextExt": {
+        "enableGLX": false,
+        "enableMetal": false
+      }
+    },
+    "usedTextureCompression": false,
+    "useDotnetRuntime": false,
+    "bootConfig": "player-connection-ip=192.168.0.4"
+  },
+  "develop": {
+    "hideTimeLogModal": true,
+    "enableDebugLog": false,
+    "enableRenderAnalysisLog": false,
+    "monitor": {
+      "showSuggestModal": true,
+      "enable": false,
+      "fps": 10,
+      "showResultAfterLaunch": true,
+      "duration": 30000
+    }
+  },
+  "sdk": {
+    "preloadWXFont": false
+  },
+  "wasmSplit": {
+    "subVersion": 0,
+    "pluginVersion": "",
+    "apiVersion": 0,
+    "redirBasePtr": 0
+  },
+  "unity": {
+    "useBrotliMT": true,
+    "unityHeapReservedMemory": 256,
+    "sendDataToPerfStream": false
+  },
+  "loadingPage": {
+    "using": true,
+    "hideAfterCallMain": true,
+    "totalLaunchTime": 7000,
+    "animationDuration": 100,
+    "designWidth": 0,
+    "designHeight": 0,
+    "scaleMode": "EXACT_FIT",
+    "visible": true,
+    "textConfig": {
+      "firstStartText": "首次加载请耐心等待",
+      "downloadingText": [
+        "正在加载资源"
+      ],
+      "compilingText": "编译中",
+      "initText": "初始化中",
+      "completeText": "开始游戏",
+      "textDuration": 1500,
+      "style": {
+        "bottom": 64,
+        "height": 24,
+        "width": 240,
+        "lineHeight": 24,
+        "color": "#ffffff",
+        "fontSize": 12
+      }
+    },
+    "barConfig": {
+      "style": {
+        "width": 240,
+        "height": 24,
+        "padding": 2,
+        "bottom": 64,
+        "backgroundColor": "#07C160"
+      }
+    },
+    "iconConfig": {
+      "visible": true,
+      "style": {
+        "width": 64,
+        "height": 23,
+        "bottom": 20
+      }
+    },
+    "materialConfig": {
+      "backgroundImage": "wx-game-kit/images/background.jpg",
+      "backgroundVideo": "",
+      "iconImage": "wx-game-kit/images/unity_logo.png"
+    }
+  }
+}

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using FairyGUI;
 using UnityEngine;
-using WeChatWASM;
 
 namespace GameFramework
 {
@@ -37,21 +36,11 @@ namespace GameFramework
         public void Init()
         {
             SetExtension();
+            // 团结引擎已将微信小游戏安全区映射到 Screen.safeArea，无需再依赖旧 WXSDK
             Log.Debug($"原生安全区: {Screen.safeArea}");
-
-
-#if UNITY_WEBGL && !UNITY_EDITOR
-            var info = WX.GetSystemInfoSync();
-            Debug.Log($"微信SDK安全区: {info.safeArea.left* info.pixelRatio},{info.safeArea.right* info.pixelRatio},{info.safeArea.top* info.pixelRatio},{info.safeArea.bottom* info.pixelRatio},{info.safeArea.height* info.pixelRatio},{info.safeArea.width* info.pixelRatio}");
-
-            float safeAreaWidth = (float)(info.safeArea.width * info.pixelRatio);
-            float safeAreaHeight = (float)(info.safeArea.height * info.pixelRatio);
-            float safeAreaTop = (float)(info.safeArea.top * info.pixelRatio);
-#else
             float safeAreaWidth = Screen.safeArea.width;
             float safeAreaHeight = Screen.safeArea.height;
             float safeAreaTop = Screen.safeArea.y;
-#endif
 
             //Log.Debug(LogGroups.Engine, $"微信SDK安全区: {info}"); 
 

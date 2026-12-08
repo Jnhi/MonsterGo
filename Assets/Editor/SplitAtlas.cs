@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using UnityEditor;
+using UnityEditor.U2D.Sprites;
 using System.IO;
 using System.Collections.Generic;
 /// <summary>
@@ -17,12 +18,28 @@ public static class SplitAtlas
  
  
         TextureImporter texImp = AssetImporter.GetAtPath(path) as TextureImporter;//获取图片入口
+        if (texImp == null)
+        {
+            Debug.LogError($"找不到图片导入器: {path}");
+            return;
+        }
  
  
         AssetDatabase.CreateFolder(rootPath, image.name);//创建文件夹
  
  
-        foreach (SpriteMetaData metaData in texImp.spritesheet)//遍历小图集
+        // 使用新版 Sprite 数据接口，避免 spritesheet 过时警告
+        // TextureImporter 通过 SpriteDataProviderFactories 创建 data provider
+        var factories = new SpriteDataProviderFactories();
+        var dataProvider = factories.GetSpriteEditorDataProviderFromObject(texImp);
+        if (dataProvider == null)
+        {
+            Debug.LogError($"图片未启用 Sprite 多重模式: {path}");
+            return;
+        }
+        dataProvider.InitSpriteEditorDataProvider();
+        var spriteRects = dataProvider.GetSpriteRects();
+        foreach (var metaData in spriteRects)//遍历小图集
         {
             Texture2D myimage = new Texture2D((int)metaData.rect.width, (int)metaData.rect.height);
  

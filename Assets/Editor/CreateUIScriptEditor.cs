@@ -83,7 +83,13 @@ public class CreateUIScriptEditor : MonoBehaviour
                 XmlDocument xmlDoc = new XmlDocument();
                 print(xmlFile.ToString());
                 xmlDoc.Load(xmlFile.ToString());
-                XmlNodeList xnlist = xmlDoc.SelectSingleNode("component").ChildNodes;
+                XmlNode rootNode = xmlDoc.SelectSingleNode("component");
+                if (rootNode == null)
+                {
+                    Debug.LogError($"XML 格式错误，缺少 component 根节点: {xmlFile}");
+                    continue;
+                }
+                XmlNodeList xnlist = rootNode.ChildNodes;
                 string xmlContent = "";
                 foreach (XmlElement xe in xnlist)
                 {
@@ -94,8 +100,8 @@ public class CreateUIScriptEditor : MonoBehaviour
                         var _type = element.Name;
                         var _attr = element.GetAttribute("id");
                         var _name = element.GetAttribute("name");
-                        //筛选未手动命名的，就是命名开头带'n'的
-                        if (_name[0].Equals('n'))
+                        //筛选未手动命名的，就是命名开头带'n'的（空名字也跳过）
+                        if (string.IsNullOrEmpty(_name) || _name[0] == 'n')
                         {
                             continue;
                         }
@@ -153,7 +159,13 @@ public class CreateUIScriptEditor : MonoBehaviour
         XmlDocument xmlDoc = new XmlDocument();
         print(xmlFile.ToString());
         xmlDoc.Load(xmlFile.ToString());
-        XmlNodeList xnlist = xmlDoc.SelectSingleNode("packageDescription").ChildNodes;
+        XmlNode rootNode = xmlDoc.SelectSingleNode("packageDescription");
+        if (rootNode == null)
+        {
+            Debug.LogError($"package.xml 格式错误，缺少 packageDescription 根节点: {xmlFile}");
+            return;
+        }
+        XmlNodeList xnlist = rootNode.ChildNodes;
 
         string packName = "";
         //寻找包名
@@ -305,18 +317,23 @@ public class {1} : BaseUIPanel
     static string GetHeadUpString(string content, string name)
     {
         //对Button命名特殊处理，因为xml读取的button类型是GCComponent类型
-        if (name.Contains(buttonNamed))
+        if (!string.IsNullOrEmpty(name) && name.Contains(buttonNamed))
         {
             content = "button";
         }
         //text特殊处理
-        if (content.Equals("text"))
+        if (content == "text")
         {
             content = "TextField";
         }
+        if (string.IsNullOrEmpty(content))
+        {
+            Debug.LogWarning($"无法识别的组件类型: name={name}");
+            return "GComponent";
+        }
         char[] s = content.ToCharArray();
         s[0] = char.ToUpper(s[0]);
-        return s.ArrayToString();
+        return new string(s);
     }
 
     //-------------------生成Panel-ctrl层脚本------------------------

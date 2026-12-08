@@ -95,9 +95,9 @@ public class MonsterGoModel : Singleton<MonsterGoModel>
     public Hero curHero;
     public async Task InitConfig()
     {
-        levelConfig = await ResourceManager.Instance.LoadJson<LevelConfig[]>("MonsterGo/LevelConfig.json");
-        monsterConfig = await ResourceManager.Instance.LoadJson<Monster[]>("MonsterGo/MonsterConfig.json");
-        heroConfig = await ResourceManager.Instance.LoadJson<Hero[]>("MonsterGo/HeroConfig.json");
+        levelConfig = await ResourceManager.Instance.LoadJsonArray<LevelConfig>("MonsterGo/LevelConfig.json");
+        monsterConfig = await ResourceManager.Instance.LoadJsonArray<Monster>("MonsterGo/MonsterConfig.json");
+        heroConfig = await ResourceManager.Instance.LoadJsonArray<Hero>("MonsterGo/HeroConfig.json");
     }
 
     /// <summary>

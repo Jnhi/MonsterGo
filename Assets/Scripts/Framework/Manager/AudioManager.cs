@@ -1,9 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace GameFramework
 {
@@ -55,6 +55,13 @@ namespace GameFramework
         private MonoStub monoStub;
 
         private GameObject monoStubObj;
+
+        /// <summary>
+        /// BGM 句柄，切换时释放上一个
+        /// </summary>
+        private AsyncOperationHandle<AudioClip> bgmHandle;
+        private bool hasBgmHandle;
+
         public void Init()
         {
             monoStubObj = GameObject.Find("MonoStubObj");
@@ -134,19 +141,23 @@ namespace GameFramework
         /// <returns></returns>
         public async void Play(string musicPath, bool isLoop = false, Action cb = null)
         {
-            AudioClip clip = await Addressables.LoadAssetAsync<AudioClip>(musicPath).Task;
+            var handle = Addressables.LoadAssetAsync<AudioClip>(musicPath);
+            AudioClip clip = await handle.Task;
 
             AudioSource audioSource = GetAudioSource(out AudioPoolData apDate);
             if (audioSource == null)
             {
                 Debug.LogError(" 类型音频播放组件没找到");
+                Addressables.Release(handle);
+                return;
             }
 
             audioSource.loop = isLoop;
             audioSource.volume = musicVol;
             audioSource.clip = clip;
             audioSource.Play();
-            monoStub.StartCoroutine(WaitPlayEnd(apDate, cb));
+            // 播放结束后由 WaitPlayEnd 释放句柄
+            monoStub.StartCoroutine(WaitPlayEnd(apDate, handle, cb));
         }
 
         /// <summary>
@@ -191,7 +202,16 @@ namespace GameFramework
         /// <param name="isLoop"></param>
         public async void PlayBGM(string musicPath, bool isLoop = true)
         {
-            AudioClip clip = await Addressables.LoadAssetAsync<AudioClip>(musicPath).Task;
+            var handle = Addressables.LoadAssetAsync<AudioClip>(musicPath);
+            AudioClip clip = await handle.Task;
+
+            // 切换 BGM 时释放上一首的句柄
+            if (hasBgmHandle)
+            {
+                Addressables.Release(bgmHandle);
+            }
+            bgmHandle = handle;
+            hasBgmHandle = true;
 
             bgmSource.clip = clip;
             bgmSource.loop = isLoop;
@@ -248,13 +268,19 @@ namespace GameFramework
         /// 待音效播放完成后 将其移至未使用集合中,
         /// 同时执行播放完毕的回调
         /// </summary>
-        private IEnumerator WaitPlayEnd(AudioPoolData apData, Action action)
+        private IEnumerator WaitPlayEnd(AudioPoolData apData, AsyncOperationHandle<AudioClip> handle, Action action)
         {
-            if (apData == null) yield break;
+            if (apData == null)
+            {
+                Addressables.Release(handle);
+                yield break;
+            }
             //如果没有在使用中的，或者没有正在播放且没有处于暂停状态的就要进行回收
             yield return new WaitUntil(() => !apData.IsUseing || (!apData.AudioSource.isPlaying && !apData.IsInPause));
 
             RecyclePool(apData);
+            if (handle.IsValid())
+                Addressables.Release(handle);
             if (action != null)
                 action.Invoke();
             yield break;
