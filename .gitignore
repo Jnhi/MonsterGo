@@ -9,3 +9,5 @@
 /[Rr]ecordings/
 .DS_Store
 *.csproj
+.plastic/
+/webgl/

@@ -256,6 +256,7 @@
     <Compile Include="Assets/Scripts/Game/MonsterGoGame/Config/LevelConfig.cs" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="Assets/AddressableAssetsData/link.xml" />
     <None Include="Assets/FairyGUI/Resources/Shaders/FairyGUI-Text.shader" />
     <None Include="Assets/FairyGUI/Resources/Shaders/FairyGUI-Image.shader" />
     <None Include="Assets/link.xml" />
