@@ -316,19 +316,32 @@ public class CreateAddressable
             }
 
             string catalogPath = Path.Combine(catalogDir, "catalog.json");
-            ClearPublishDirectory(publishDir);
-
             string targetRoot = Path.Combine(publishDir, "StreamingAssets", "aa");
             Directory.CreateDirectory(targetRoot);
-
-            CopyFile(catalogPath, Path.Combine(targetRoot, "catalog.json"));
-            CopyFile(Path.Combine(catalogDir, "settings.json"), Path.Combine(targetRoot, "settings.json"));
 
             List<string> targetFolders = ReadRemoteTargetFolders(catalogPath);
             HashSet<string> referencedFiles = ReadRemoteFileNames(catalogPath);
             if (targetFolders.Count == 0)
             {
                 targetFolders.Add("MiniGame");
+            }
+
+            ClearTargetFolders(targetRoot, targetFolders);
+
+            foreach (string folder in targetFolders)
+            {
+                string destDir = Path.Combine(targetRoot, folder);
+                Directory.CreateDirectory(destDir);
+                CopyFile(catalogPath, Path.Combine(destDir, "catalog.json"));
+                CopyFile(Path.Combine(catalogDir, "settings.json"), Path.Combine(destDir, "settings.json"));
+
+                // 微信小游戏仍从 CDN 根目录读取 catalog/settings；
+                // WebGL 的 catalog 已打进网页包，只需要 bundle。
+                if (folder.Equals("MiniGame", StringComparison.OrdinalIgnoreCase))
+                {
+                    CopyFile(catalogPath, Path.Combine(targetRoot, "catalog.json"));
+                    CopyFile(Path.Combine(catalogDir, "settings.json"), Path.Combine(targetRoot, "settings.json"));
+                }
             }
 
             int copiedFileCount = 0;
@@ -364,7 +377,7 @@ public class CreateAddressable
                 }
             }
 
-            Debug.Log($"[CDN发布] 已清空发布目录旧内容，并复制 catalog/settings 和 {copiedFileCount} 个远程文件到：{targetRoot}（跳过 {skippedStaleCount} 个旧 bundle）。");
+            Debug.Log($"[CDN发布] 已更新平台目录 {string.Join(", ", targetFolders)}，复制 catalog/settings 和 {copiedFileCount} 个远程文件到：{targetRoot}（跳过 {skippedStaleCount} 个旧 bundle），其他平台目录保持不变。");
         }
         catch (Exception e)
         {
@@ -372,10 +385,9 @@ public class CreateAddressable
         }
     }
 
-    private static void ClearPublishDirectory(string publishDir)
+    private static void ClearTargetFolders(string targetRoot, IEnumerable<string> folders)
     {
-        string fullPublishDir = Path.GetFullPath(publishDir);
-        string normalizedPublishDir = fullPublishDir.TrimEnd(
+        string normalizedTargetRoot = Path.GetFullPath(targetRoot).TrimEnd(
             Path.DirectorySeparatorChar,
             Path.AltDirectorySeparatorChar);
         string normalizedProjectRoot = Path.GetFullPath(ProjectRoot).TrimEnd(
@@ -385,39 +397,27 @@ public class CreateAddressable
             Path.DirectorySeparatorChar,
             Path.AltDirectorySeparatorChar);
 
-        if (string.Equals(normalizedPublishDir, normalizedProjectRoot, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(normalizedPublishDir, normalizedAssetsDir, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(normalizedTargetRoot, normalizedProjectRoot, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(normalizedTargetRoot, normalizedAssetsDir, StringComparison.OrdinalIgnoreCase) ||
+            !normalizedTargetRoot.Replace('\\', '/').EndsWith("/StreamingAssets/aa", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("CDN 发布目录不能是 Unity 工程根目录或 Assets 目录。");
+            throw new InvalidOperationException("CDN 发布目标根目录不合法，拒绝清理。");
         }
 
-        Directory.CreateDirectory(fullPublishDir);
+        Directory.CreateDirectory(normalizedTargetRoot);
 
-        var keepEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        foreach (string folder in folders)
         {
-            ".git",
-            ".github",
-            ".gitignore",
-            ".nojekyll",
-            "CNAME",
-            "README.md"
-        };
-
-        foreach (string entry in Directory.GetFileSystemEntries(fullPublishDir))
-        {
-            string name = Path.GetFileName(entry);
-            if (keepEntries.Contains(name))
+            if (string.IsNullOrWhiteSpace(folder) ||
+                folder.Contains("/") || folder.Contains("\\") || folder == "." || folder == "..")
             {
-                continue;
+                throw new InvalidOperationException($"非法的 CDN 平台目录名：{folder}");
             }
 
-            if ((File.GetAttributes(entry) & FileAttributes.Directory) != 0)
+            string destDir = Path.Combine(normalizedTargetRoot, folder);
+            if (Directory.Exists(destDir))
             {
-                Directory.Delete(entry, true);
-            }
-            else
-            {
-                File.Delete(entry);
+                Directory.Delete(destDir, true);
             }
         }
     }
